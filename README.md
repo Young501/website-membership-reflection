@@ -2,56 +2,54 @@
 
 As a Full-Stack Engineer at Shanghai Fanci, I worked on the company’s bilingual website and member platform. The company keeps the commercial platform’s source code private. This reflection covers how I translated service pricing into four estimators and checked that members could download only the files assigned to them.
 
-[Engineering tickets](TICKETS.md)
+**Related system:** [Operations Management Portal](https://github.com/Young501/operations-portal-reflection) · [Engineering work log](TICKETS.md) — [MEMBER-02](TICKETS.md#member-02), [MEMBER-04](TICKETS.md#member-04), [MEMBER-05](TICKETS.md#member-05), [MEMBER-06](TICKETS.md#member-06), [MEMBER-07](TICKETS.md#member-07).
 
-## My Contributions
+## My role
 
-- Migrated service details into the bilingual Next.js site and built enterprise service tabs for switching between categories.
-- Built separate fee estimators for bookkeeping, corporate changes, tax services and permits. Their inputs capture different quoting conditions, including workload, region, optional work and training headcount.
-- Connected the member session and resource metadata to PostgreSQL through Prisma. Implemented the download flow around the signed-in member and their assigned documents.
-- Verified the flow with separate test accounts to cover a successful download, an unauthenticated request and a request from a different member.
+- Migrated bilingual service details into the Next.js site and built service navigation.
+- Built four estimators for bookkeeping, corporate changes, tax services and permits, reflecting different workload and quoting conditions.
+- Implemented the member session and resource delivery flow against PostgreSQL metadata and private storage.
+- Checked owner, other-member and anonymous download requests, and verified member sign-in and actual downloading during deployment.
 
-## Overview
+**Stack:** Next.js App Router, React, TypeScript, Prisma and PostgreSQL.
 
-The website served two audiences. Prospective clients needed a clear way to browse the company’s services. Existing clients needed to sign in and access documents assigned to their account.
-
-## Business Challenge
-
-Public navigation and private file delivery had to coexist in one website. Staff published materials in the operations portal, and members retrieved them through the website. That made authorisation part of the file delivery path itself. A member’s ability to see a dashboard or a link could not determine which files the server would return.
-
-## Tech Stack
-
-Next.js App Router, React, TypeScript, Prisma, PostgreSQL, server-side sessions and private file storage.
-
-## System Architecture
+## Two audiences, one delivery system
 
 ```mermaid
-flowchart LR
-    V[Public visitor] --> P[Public service pages]
-    M[Member] --> W[Member site] --> A[Session and ownership check]
-    A --> D[Prisma and PostgreSQL metadata]
-    A --> F[Private file storage]
-    O[Staff portal] --> D
+flowchart TD
+    V[Public visitor] --> P[Service pages and estimates]
+    U[Member browser] --> A[Member application]
+    A --> B{Request authorised?}
+    B -->|No| E[Access or missing result]
+    B -->|Yes| S[Serve assigned resource]
+    S --> D[(Metadata)]
+    S --> F[(Private files)]
+    O[Separate staff application] --> D
     O --> F
 ```
 
-## Engineering Decisions
+## Design decisions
 
-I kept structured metadata in PostgreSQL and file contents in a private storage directory. The metadata could answer which member owned a file and what it was for. The application could then return the file through a server route after checking the session, member ownership and whether the file belonged in the download area. This made the request itself enforce the same business rule as the member view. The trade-off was that backups and restores had to cover both file storage and the database.
+### Access is enforced at the request
 
-On the public site, the calculators show the selected items and their effect on the total. This lets visitors understand an estimate before contacting staff, with controls specific to each service.
+The user interface can list only the documents assigned to the signed-in member, but the download request still needs its own authorisation. I scoped the server lookup to the requested resource and current member, with the eligible resource type as another condition. A generic missing-resource response reduces information disclosure for out-of-scope resources.
 
-## Technical Challenges
+The recorded local checks covered a successful owner download, a request by a different member and an anonymous request. That is a stronger result than showing that a button disappears for another user; it does not constitute a complete security audit.
 
-A successful sign-in only proves identity. Each file request still needs to prove ownership. I used a database lookup scoped to both the requested resource and the authenticated member. In local checks, an owner could download the assigned file, a different member received a generic missing-file response and anonymous requests were rejected. This kept the outside response consistent for missing and unauthorised records.
+### Metadata and file contents have separate lifecycles
+
+I used the database to describe ownership and resource metadata, while the files lived in private storage. This supports independent file delivery without putting the contents into the database. The cost is that backups and deployments must account for both layers. I checked sign-in, resource visibility and actual downloading after deployment rather than treating the public landing page as proof of success.
+
+### Pricing is a business rule, not just a form
+
+The four calculators have different inputs and fee conditions. I built visible line-item breakdowns so a visitor could understand why the estimated total changed. Separate flows made the service-specific requirements explicit. The long-term tension is that repeated interaction and calculation patterns may drift as service teams modify prices.
 
 ## Outcomes
 
-**Delivered.** Visitors could use bilingual service pages and four estimators to review services and fee components. Members could download resources assigned to their accounts.
-
-**Verified.** Local checks covered owner, other-member and anonymous download requests. Deployment checks covered sign-in and an actual download. Support time and member uptake were not measured.
+The delivered website supported bilingual service information, four fee estimators and download of assigned member resources. Local access checks and deployment download checks are recorded. No support-cost or adoption figures are claimed.
 
 ## Reflection
 
-- **Keep business examples alongside estimator rules.** I would agree on one input and expected fee breakdown for each calculator with the service team. Rate or option changes could then be checked against line items, totals and both language versions.
-- **Include file delivery in release and restore checks.** I would test staff assignment, owner download, denial for a second account and session revocation. A restore check would also exercise a valid metadata record whose file is missing, so the two storage layers can be verified together.
+For future rate changes I would evaluate a versioned, configuration-driven pricing model with clearly defined rule validation and service-specific extensions. I would keep representative worked examples agreed with the business team, because a perfectly functioning calculator can still quote the wrong amount if its commercial assumptions are wrong.
+
+I would retain request-level authorisation and include the member download workflow in release and restore checks. A design that separates metadata and files needs a way to detect a missing object rather than leaving that discovery to a customer.

@@ -2,19 +2,34 @@
 
 [Project reflection](README.md)
 
-**Record type** · Retrospectively documented engineering work. The ticket identifiers were created for this portfolio. Delivery labels reflect the available evidence. Acceptance criteria describe expected results for a synthetic replay unless the verification notes record a historical result.
+**Reading guide:** Merged means a change was integrated into source history; Implemented describes recorded implementation work; Feature branch or Development iteration indicates work whose final integration is not established here; Technical review and Research do not imply implementation. Verified locally, Verified workflow and Deployment checks recorded indicate the specific checks described, not a comprehensive assurance of production behaviour.
+
+**Acceptance vs evidence:** Acceptance criteria are illustrative scenarios unless the evidence section specifically reports a completed check. Example data is fictional; source code, private issue links and internal records are excluded.
+
+**Record type:** Retrospective engineering work log. IDs were assigned for this portfolio; they are not original issue-tracker IDs. The entries cover features, fixes, reviews and research, not a count of independently shipped tickets.
 
 The website served prospective clients and signed-in members. The separate Operations Management Portal handled staff-side assignment.
 
+## Start here — selected engineering decisions
+
+- [MEMBER-02 — Create a member session and protect private pages](#member-02)
+- [MEMBER-04 — Check resource ownership before streaming the download](#member-04)
+- [MEMBER-05 — Verify that storage and metadata survive a deployment together](#member-05)
+- [MEMBER-07 — Estimate bookkeeping fees from workload inputs](#member-07)
+
+---
+
+<a name="member-01"></a>
+
 ## MEMBER-01 · Give visitors a public route to service information
 
-**Implemented · Deployment unverified**
+**Implemented**
 
 **Problem**
 
 Prospective clients needed to understand the company’s services without encountering the member login barrier.
 
-**My contribution and design decision**
+**My contribution / approach**
 
 I built the public service pages and kept public browsing and authentication entry points in the same Next.js website. This gave the two audiences separate paths through one site.
 
@@ -24,9 +39,11 @@ I built the public service pages and kept public browsing and authentication ent
 - Public navigation does not require a member session.
 - A direct visit to a public service page remains usable across refresh and mobile layout.
 
-**Verification and status**
+**Evidence and scope**
 
-The website snapshot and project structure discussion support the implemented public/member split. Content and screenshots require their own review.
+The application snapshot supports the implemented separation of public and member navigation.
+
+<a name="member-02"></a>
 
 ## MEMBER-02 · Create a member session and protect private pages
 
@@ -36,7 +53,7 @@ The website snapshot and project structure discussion support the implemented pu
 
 The same data layer served employee and member workflows. A session issued to one audience should not automatically grant access to the other interface.
 
-**My contribution and design decision**
+**My contribution / approach**
 
 I connected member sign-in and session lookup to the shared PostgreSQL data via Prisma, using an application-specific member session and account role. I made access checks part of private navigation and the independent server request path.
 
@@ -46,9 +63,11 @@ I connected member sign-in and session lookup to the shared PostgreSQL data via 
 - A signed-out visit to the dashboard returns to sign-in.
 - An account that is only eligible for the staff interface cannot open the member dashboard through a member session.
 
-**Verification and status**
+**Evidence and scope**
 
 The member system notes and HTTP checks cover the separate sessions and anonymous navigation. Role separation is a property of both applications.
+
+<a name="member-03"></a>
 
 ## MEMBER-03 · List files assigned to the signed-in member
 
@@ -58,7 +77,7 @@ The member system notes and HTTP checks cover the separate sessions and anonymou
 
 After staff assigned material, the member site needed to reflect the shared record and show only the resources intended for that account.
 
-**My contribution and design decision**
+**My contribution / approach**
 
 I integrated the member resource list with shared file metadata. PostgreSQL held ownership and file details, while the file contents remained in private storage. Staff could assign material once and the member view could query it directly.
 
@@ -68,9 +87,11 @@ I integrated the member resource list with shared file metadata. PostgreSQL held
 - Member B’s list does not contain that item. Member B’s own items remain visible.
 - A member with no assigned resources reaches the intended empty state.
 
-**Verification and status**
+**Evidence and scope**
 
 The member and staff architecture notes confirm the shared metadata and storage boundary. Local isolation checks cover two-member visibility.
+
+<a name="member-04"></a>
 
 ## MEMBER-04 · Check resource ownership before streaming the download
 
@@ -80,7 +101,7 @@ The member and staff architecture notes confirm the shared metadata and storage 
 
 Showing only assigned files in the UI could not establish who was entitled to retrieve a resource on a later request.
 
-**My contribution and design decision**
+**My contribution / approach**
 
 I scoped the download query to the requested document, the current member and the eligible resource type, then returned the file from private storage. A generic missing-file response covers resources outside the current member’s scope.
 
@@ -90,9 +111,11 @@ I scoped the download query to the requested document, the current member and th
 - A different authenticated member receives the same response class as a missing document.
 - A signed-out request is rejected and a resource outside the eligible type is unavailable through this path.
 
-**Verification and status**
+**Evidence and scope**
 
 The member deployment and local HTTP checks recorded the owner, cross-account and anonymous paths.
+
+<a name="member-05"></a>
 
 ## MEMBER-05 · Verify that storage and metadata survive a deployment together
 
@@ -102,7 +125,7 @@ The member deployment and local HTTP checks recorded the owner, cross-account an
 
 A copy of the database alone cannot recreate downloads because the file contents live separately. A working public landing page is also insufficient evidence that member delivery works.
 
-**My contribution and design decision**
+**My contribution / approach**
 
 I carried the file and metadata boundary into deployment verification. The run checked member sign-in, resource visibility and an actual download after the applications and private file storage were moved into place.
 
@@ -112,19 +135,21 @@ I carried the file and metadata boundary into deployment verification. The run c
 - An actual authenticated file download matches the expected content.
 - A deliberately missing storage object is handled as a failed download, with the record discrepancy visible to staff during verification.
 
-**Verification and status**
+**Evidence and scope**
 
-Historical deployment material records working sign-in and download checks. The missing-object scenario is an acceptance replay for this walkthrough.
+Deployment records confirm working sign-in and download checks. The missing-object scenario is an acceptance replay for this walkthrough.
+
+<a name="member-06"></a>
 
 ## MEMBER-06 · Migrate service details into the bilingual site
 
-**Implemented · Deployment unverified**
+**Implemented**
 
 **Problem**
 
 Prospective clients needed to reach the same service detail from either site language. English coverage and Chinese content parity required a design that could carry different copy without losing navigation.
 
-**My contribution and design decision**
+**My contribution / approach**
 
 I migrated service pages into the locale-aware routes and completed the English service detail set. I kept navigation, service descriptions, process and pricing sections within the shared service page system, while retaining the information each language needed.
 
@@ -134,19 +159,21 @@ I migrated service pages into the locale-aware routes and completed the English 
 - The relevant process and pricing sections are reachable in each language.
 - Direct navigation, reload and a return to other services work across both locale routes.
 
-**Verification and status**
+**Evidence and scope**
 
 Authored service migration and English detail commits establish the implementation. No user-conversion result was measured.
 
+<a name="member-07"></a>
+
 ## MEMBER-07 · Estimate bookkeeping fees from workload inputs
 
-**Implemented · Deployment unverified**
+**Implemented**
 
 **Problem**
 
 A base bookkeeping package does not show how sales, staff, invoice volume and optional work affect a visitor’s likely cost.
 
-**My contribution and design decision**
+**My contribution / approach**
 
 I built the bookkeeping fee calculator with a selectable package, workload increments and additional services. It responds to each input and pairs the total with its contributing selections, so the reader can understand changes before enquiring.
 
@@ -156,19 +183,21 @@ I built the bookkeeping fee calculator with a selectable package, workload incre
 - Change sales, staff and invoice inputs individually and verify the corresponding amounts change without disturbing unrelated selections.
 - Toggle an optional service off and check both the displayed breakdown and total update.
 
-**Verification and status**
+**Evidence and scope**
 
 The authored bookkeeping calculator commit contains the controls and calculation. The case omits commercial rates.
 
+<a name="member-08"></a>
+
 ## MEMBER-08 · Estimate corporate-change fees by region and selected items
 
-**Implemented · Deployment unverified**
+**Implemented**
 
 **Problem**
 
 Corporate change work could involve several service items and different quoting conditions by region. A single fixed number would hide what the visitor had chosen.
 
-**My contribution and design decision**
+**My contribution / approach**
 
 I implemented region and multi-item selection for corporate changes. The estimator carries optional handling choices and recalculates the breakdown as the region or selected service changes.
 
@@ -178,19 +207,21 @@ I implemented region and multi-item selection for corporate changes. The estimat
 - Select multiple items, then remove one. The remaining selections and their amounts persist.
 - Toggle the optional handling states and confirm they are shown only when selected.
 
-**Verification and status**
+**Evidence and scope**
 
 The authored corporate changes estimator commit records the implementation. Internal fee schedules stay outside the case.
 
+<a name="member-09"></a>
+
 ## MEMBER-09 · Estimate tax services using selected work and optional conditions
 
-**Implemented · Deployment unverified**
+**Implemented**
 
 **Problem**
 
 Tax enquiries often combine multiple services with conditional costs. Visitors needed to understand which work and additional conditions an estimate represented.
 
-**My contribution and design decision**
+**My contribution / approach**
 
 I built a tax service calculator with independent selections and flags for applicable additional handling. The breakdown responds to both service selections and optional conditions without assuming every case has the same pricing needs.
 
@@ -200,19 +231,21 @@ I built a tax service calculator with independent selections and flags for appli
 - Change one conditional option and confirm only the related part of the estimate changes.
 - Clear a service and verify the resulting breakdown reflects the remaining items.
 
-**Verification and status**
+**Evidence and scope**
 
 The authored tax estimator change confirms the interface and pricing logic. This case explains the engineering workflow without publishing amounts.
 
+<a name="member-10"></a>
+
 ## MEMBER-10 · Estimate permit services with optional setup and training
 
-**Implemented · Deployment unverified**
+**Implemented**
 
 **Problem**
 
 Permit work can include application, setup and training tasks. Staff needed the website to explain which services had been selected and how per-person items affected the estimate.
 
-**My contribution and design decision**
+**My contribution / approach**
 
 I implemented the permits estimator with service selections and separate optional setup, training headcount and delivery inputs. I displayed the selection-dependent calculation beside the item choices.
 
@@ -222,19 +255,21 @@ I implemented the permits estimator with service selections and separate optiona
 - Add training for a synthetic number of participants and check that the listed quantity affects its amount.
 - Toggle an optional setup or delivery item and remove it again. Only the selected conditions stay in the estimate.
 
-**Verification and status**
+**Evidence and scope**
 
 The authored permit estimator change confirms the interactive implementation. Commercial rates and the actual request funnel are outside the case.
 
+<a name="member-11"></a>
+
 ## MEMBER-11 · Make enterprise service categories navigable as tabs
 
-**Implemented · Deployment unverified**
+**Implemented**
 
 **Problem**
 
 A single long services page made distinct enterprise service categories feel like a list with no active position. Visitors needed to compare categories within one page.
 
-**My contribution and design decision**
+**My contribution / approach**
 
 I converted the enterprise service controls into tabs and aligned the selected state with the visible service category. The tab layout gives each category its own content area and lets the page remain manageable on smaller displays.
 
@@ -244,6 +279,6 @@ I converted the enterprise service controls into tabs and aligned the selected s
 - Move between tabs on a narrow viewport without losing the active category.
 - Refresh or return to the default page and confirm it shows a coherent default category.
 
-**Verification and status**
+**Evidence and scope**
 
 The authored enterprise services tab migration records the functional change and visual follow-ups.

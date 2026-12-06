@@ -1,10 +1,6 @@
-# Corporate Website & Membership Platform
+# Corporate Website & Membership Platform — Engineering Reflection
 
-Shanghai Fanci · Commercial Engineering Case Study
-
-> **Confidentiality**
->
-> This is a commercial engineering case study. The original commercial source code, member identities, private files and infrastructure details are private.
+As a Full-Stack Engineer at Shanghai Fanci, I worked on the company’s bilingual website and member platform. The company keeps the commercial platform’s source code private. This reflection covers how I translated service pricing into four estimators and checked that members could download only the files assigned to them.
 
 [Engineering tickets](TICKETS.md)
 
